@@ -16,7 +16,8 @@
  *
  * 文件头可用 " Compare: 标记声明与 Python 版的比对方式：
  *   none   输出不固定（如含随机数），只验证能运行、不参与比对；
- *   index  ABAP 的下标从 1 开始，比对前将输出中“索引 N”的数值减 1。
+ *   index  ABAP 的下标从 1 开始，比对前将输出中“索引 N”的数值减 1；
+ *   unordered  遍历顺序取决于系统实现（如哈希表），比对前将空行分隔的各段内各行排序。
  */
 
 import { spawnSync } from "node:child_process";
@@ -103,6 +104,14 @@ async function downloadOpenAbapCore() {
 /** 统一换行符，去掉行尾空白与末尾空行；连续空行合并为一行（列表起始处的空行数量与运行环境有关） */
 function normalize(text) {
   return text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n+$/, "").replace(/\n{2,}/g, "\n");
+}
+
+/** 按空行分段，各段内的行排序后拼接（用于遍历顺序不固定的示例） */
+function sortBlocks(text) {
+  return text
+    .split("\n\n")
+    .map((block) => block.split("\n").sort().join("\n"))
+    .join("\n\n");
 }
 
 /** 读取文件头的 " Compare: 标记 */
@@ -233,11 +242,14 @@ for (const { object, file } of programs) {
     continue;
   }
   // Python 版用 deque 表示队列，打印为 deque([...])，去掉包装再比较
-  const expectedOutput = normalize(expected.stdout).replace(/deque\((\[[^\]]*\])\)/g, "$1");
+  let expectedOutput = normalize(expected.stdout).replace(/deque\((\[[^\]]*\])\)/g, "$1");
   let actualOutput = normalize(result.stdout);
   if (mode === "index") {
     // “索引 3”“索引 = 3”“索引为 3”等各种写法
     actualOutput = actualOutput.replace(/索引(\s*(?:=|＝|为|是)?\s*)(\d+)/g, (_, sep, num) => `索引${sep}${Number(num) - 1}`);
+  } else if (mode === "unordered") {
+    expectedOutput = sortBlocks(expectedOutput);
+    actualOutput = sortBlocks(actualOutput);
   }
   if (actualOutput !== expectedOutput) {
     errors.push(reportDiff(file, expectedOutput, actualOutput));

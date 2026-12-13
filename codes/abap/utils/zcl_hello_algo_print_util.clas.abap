@@ -13,12 +13,8 @@ CLASS zcl_hello_algo_print_util DEFINITION PUBLIC FINAL CREATE PUBLIC.
     TYPES ty_ints TYPE STANDARD TABLE OF i WITH EMPTY KEY.
     " 整数矩阵，对应 Python 版的 list[list[int]]
     TYPES ty_matrix TYPE STANDARD TABLE OF ty_ints WITH EMPTY KEY.
-    " 哈希表的键值对
-    TYPES: BEGIN OF ty_entry,
-             key   TYPE string,
-             value TYPE string,
-           END OF ty_entry,
-           ty_entries TYPE STANDARD TABLE OF ty_entry WITH EMPTY KEY.
+    " 字符串列表
+    TYPES ty_strs TYPE STANDARD TABLE OF string WITH EMPTY KEY.
 
     " 将整数转为字符串（负号在左侧，与 Python 的 str() 一致）
     CLASS-METHODS int_to_string
@@ -33,6 +29,11 @@ CLASS zcl_hello_algo_print_util DEFINITION PUBLIC FINAL CREATE PUBLIC.
     " 将列表转为字符串，格式与 Python 的 str(nums) 一致，如 [1, 3, 2, 5, 4]
     CLASS-METHODS list_to_string
       IMPORTING it_list TYPE ty_ints
+      RETURNING VALUE(rv_str) TYPE string.
+
+    " 将字符串列表转为字符串，格式与 Python 的 str(strs) 一致，如 ['a', 'b']
+    CLASS-METHODS strs_to_string
+      IMPORTING it_strs TYPE ty_strs
       RETURNING VALUE(rv_str) TYPE string.
 
     " 将矩阵转为字符串，格式与 Python 的 str(mat) 一致，如 [[1, 3], [2, 4]]
@@ -53,8 +54,9 @@ CLASS zcl_hello_algo_print_util DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING io_root TYPE REF TO zcl_hello_algo_tree_node.
 
     " 打印哈希表：逐行输出“键 -> 值”
+    " 参数可以是任意内表，要求行结构含组件 key 与 value
     CLASS-METHODS print_dict
-      IMPORTING it_entries TYPE ty_entries.
+      IMPORTING it_map TYPE ANY TABLE.
 
     " 打印堆
     CLASS-METHODS print_heap
@@ -177,9 +179,22 @@ CLASS zcl_hello_algo_print_util IMPLEMENTATION.
     ENDIF.
   ENDMETHOD.
 
+  METHOD strs_to_string.
+    rv_str = `[`.
+    LOOP AT it_strs INTO DATA(lv_item).
+      IF sy-tabix > 1.
+        rv_str = rv_str && `, `.
+      ENDIF.
+      rv_str = rv_str && `'` && lv_item && `'`.
+    ENDLOOP.
+    rv_str = rv_str && `]`.
+  ENDMETHOD.
+
   METHOD print_dict.
-    LOOP AT it_entries INTO DATA(ls_entry).
-      WRITE / |{ ls_entry-key } -> { ls_entry-value }|.
+    LOOP AT it_map ASSIGNING FIELD-SYMBOL(<ls_entry>).
+      ASSIGN COMPONENT 'KEY' OF STRUCTURE <ls_entry> TO FIELD-SYMBOL(<lv_key>).
+      ASSIGN COMPONENT 'VALUE' OF STRUCTURE <ls_entry> TO FIELD-SYMBOL(<lv_value>).
+      WRITE / |{ <lv_key> } -> { <lv_value> }|.
     ENDLOOP.
   ENDMETHOD.
 
