@@ -13,6 +13,8 @@
  *   npm test                                  静态检查并运行全部示例
  *   npm run test:diff                         额外与 Python 版逐文件比对输出（需要 python3）
  *   node test_all.mjs [--diff] [关键字 ...]    只运行路径中包含任一关键字的示例
+ *
+ * 示例文件头部标注 " Compare: none 时，输出不固定（如含随机数），只验证能运行、不参与比对。
  */
 
 import { spawnSync } from "node:child_process";
@@ -96,9 +98,9 @@ async function downloadOpenAbapCore() {
   }
 }
 
-/** 统一换行符，去掉行尾空白与末尾空行 */
+/** 统一换行符，去掉行尾空白与末尾空行；连续空行合并为一行（列表起始处的空行数量与运行环境有关） */
 function normalize(text) {
-  return text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n+$/, "");
+  return text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n+$/, "").replace(/\n{2,}/g, "\n");
 }
 
 /** 按行列出期望输出与实际输出的差异 */
@@ -204,6 +206,11 @@ for (const { object, file } of programs) {
     }
     continue;
   }
+  // 文件头标注 " Compare: none 的示例输出不固定（如含随机数），只验证能运行
+  if (/^"\s*Compare:\s*none\b/im.test(readFileSync(join(root, file), "utf8"))) {
+    console.log(`${ANSI.green}仅运行${ANSI.reset}        ${file}`);
+    continue;
+  }
   const pythonFile = file.replace(/\.abap$/, ".py");
   if (!existsSync(join(pythonDir, pythonFile))) {
     console.log(`${ANSI.yellow}无 Python 对照${ANSI.reset}  ${file}`);
@@ -212,6 +219,7 @@ for (const { object, file } of programs) {
   const expected = run(python, [pythonFile], {
     cwd: pythonDir,
     env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+    timeout: 60_000,
   });
   if (expected.status !== 0) {
     errors.push(`${file}\nPython 版运行失败：\n${expected.stderr.trim()}`);
