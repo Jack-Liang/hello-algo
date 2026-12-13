@@ -31,6 +31,16 @@ CLASS zcl_hello_algo_print_util DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING it_list TYPE ty_ints
       RETURNING VALUE(rv_str) TYPE string.
 
+    " 将可能为空位的整数转为字符串：空位（zcl_hello_algo_tree_node=>c_none）显示为 None
+    CLASS-METHODS int_or_none_to_string
+      IMPORTING iv_num TYPE i
+      RETURNING VALUE(rv_str) TYPE string.
+
+    " 将可能含空位的列表转为字符串，格式与 Python 的 str(list) 一致，如 [1, 2, None, 4]
+    CLASS-METHODS list_or_none_to_string
+      IMPORTING it_list TYPE ty_ints
+      RETURNING VALUE(rv_str) TYPE string.
+
     " 将字符串列表转为字符串，格式与 Python 的 str(strs) 一致，如 ['a', 'b']
     CLASS-METHODS strs_to_string
       IMPORTING it_strs TYPE ty_strs
@@ -177,6 +187,25 @@ CLASS zcl_hello_algo_print_util IMPLEMENTATION.
     IF io_trunk IS BOUND.
       rv_str = trunks_to_string( io_trunk->prev ) && io_trunk->str.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD int_or_none_to_string.
+    IF iv_num = zcl_hello_algo_tree_node=>c_none.
+      rv_str = `None`.
+    ELSE.
+      rv_str = int_to_string( iv_num ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD list_or_none_to_string.
+    rv_str = `[`.
+    LOOP AT it_list INTO DATA(lv_num).
+      IF sy-tabix > 1.
+        rv_str = rv_str && `, `.
+      ENDIF.
+      rv_str = rv_str && int_or_none_to_string( lv_num ).
+    ENDLOOP.
+    rv_str = rv_str && `]`.
   ENDMETHOD.
 
   METHOD strs_to_string.

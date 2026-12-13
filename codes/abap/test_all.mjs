@@ -244,6 +244,10 @@ for (const { object, file } of programs) {
   // Python 版用 deque 表示队列，打印为 deque([...])，去掉包装再比较
   let expectedOutput = normalize(expected.stdout).replace(/deque\((\[[^\]]*\])\)/g, "$1");
   let actualOutput = normalize(result.stdout);
+  // 对象的字符串表示含地址（Python）或类名（ABAP），统一为 <object>
+  const objectRepr = /<[^<>\n]*\bobject\b[^<>\n]*>/g;
+  expectedOutput = expectedOutput.replace(objectRepr, "<object>");
+  actualOutput = actualOutput.replace(objectRepr, "<object>");
   if (mode === "index") {
     // “索引 3”“索引 = 3”“索引为 3”等各种写法
     actualOutput = actualOutput.replace(/索引(\s*(?:=|＝|为|是)?\s*)(\d+)/g, (_, sep, num) => `索引${sep}${Number(num) - 1}`);
