@@ -25,6 +25,11 @@ CLASS zcl_hello_algo_print_util DEFINITION PUBLIC FINAL CREATE PUBLIC.
       IMPORTING iv_num TYPE i
       RETURNING VALUE(rv_str) TYPE string.
 
+    " 将布尔值转为字符串（与 Python 的 True / False 一致）
+    CLASS-METHODS bool_to_string
+      IMPORTING iv_bool TYPE abap_bool
+      RETURNING VALUE(rv_str) TYPE string.
+
     " 将列表转为字符串，格式与 Python 的 str(nums) 一致，如 [1, 3, 2, 5, 4]
     CLASS-METHODS list_to_string
       IMPORTING it_list TYPE ty_ints
@@ -82,6 +87,14 @@ CLASS zcl_hello_algo_print_util IMPLEMENTATION.
       rv_str = |-{ abs( iv_num ) }|.
     ELSE.
       rv_str = |{ iv_num }|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD bool_to_string.
+    IF iv_bool = abap_true.
+      rv_str = `True`.
+    ELSE.
+      rv_str = `False`.
     ENDIF.
   ENDMETHOD.
 

@@ -232,13 +232,15 @@ for (const { object, file } of programs) {
     errors.push(`${file}\nPython 版运行失败：\n${expected.stderr.trim()}`);
     continue;
   }
+  // Python 版用 deque 表示队列，打印为 deque([...])，去掉包装再比较
+  const expectedOutput = normalize(expected.stdout).replace(/deque\((\[[^\]]*\])\)/g, "$1");
   let actualOutput = normalize(result.stdout);
   if (mode === "index") {
     // “索引 3”“索引 = 3”“索引为 3”等各种写法
     actualOutput = actualOutput.replace(/索引(\s*(?:=|＝|为|是)?\s*)(\d+)/g, (_, sep, num) => `索引${sep}${Number(num) - 1}`);
   }
-  if (actualOutput !== normalize(expected.stdout)) {
-    errors.push(reportDiff(file, normalize(expected.stdout), actualOutput));
+  if (actualOutput !== expectedOutput) {
+    errors.push(reportDiff(file, expectedOutput, actualOutput));
     console.log(`${ANSI.yellow}不一致${ANSI.reset}      ${file}`);
   } else {
     console.log(`${ANSI.green}一致${ANSI.reset}          ${file}`);
