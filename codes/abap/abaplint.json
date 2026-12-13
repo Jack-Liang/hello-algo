@@ -1,0 +1,54 @@
+{
+  "global": {
+    "files": "/.build/src/**/*.*",
+    "exclude": [],
+    "noIssues": [],
+    "skipGeneratedFunctionGroups": true,
+    "skipGeneratedGatewayClasses": true,
+    "skipGeneratedPersistentClasses": true,
+    "skipGeneratedProxyClasses": true,
+    "skipGeneratedProxyInterfaces": true,
+    "skipIncludesWithoutMain": false,
+    "errorOnDuplicateFilenames": false
+  },
+  "dependencies": [
+    {
+      "folder": "/.build/deps/open-abap-core",
+      "files": "/src/**/*.*"
+    }
+  ],
+  "syntax": {
+    "version": {
+      "release": "v754",
+      "language": "Normal"
+    },
+    "errorNamespace": "^(Z|Y|LCL_|TY_|LIF_)",
+    "globalConstants": [],
+    "globalMacros": []
+  },
+  "rules": {
+    "parser_error": true,
+    "check_syntax": true,
+    "unknown_types": true,
+    "unused_types": true,
+    "begin_end_names": true,
+    "empty_statement": true,
+    "empty_line_in_statement": true,
+    "obsolete_statement": true,
+    "definitions_top": true,
+    "local_class_naming": true,
+    "local_variable_names": true,
+    "max_one_statement": true,
+    "contains_tab": true,
+    "sequential_blank": {
+      "enabled": true,
+      "lines": 3
+    },
+    "line_length": {
+      "enabled": true,
+      "length": 120
+    },
+    "keyword_case": true,
+    "commented_code": true
+  }
+}
