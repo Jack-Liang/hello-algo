@@ -14,7 +14,9 @@
  *   npm run test:diff                         额外与 Python 版逐文件比对输出（需要 python3）
  *   node test_all.mjs [--diff] [关键字 ...]    只运行路径中包含任一关键字的示例
  *
- * 示例文件头部标注 " Compare: none 时，输出不固定（如含随机数），只验证能运行、不参与比对。
+ * 文件头可用 " Compare: 标记声明与 Python 版的比对方式：
+ *   none   输出不固定（如含随机数），只验证能运行、不参与比对；
+ *   index  ABAP 的下标从 1 开始，比对前将输出中“索引 N”的数值减 1。
  */
 
 import { spawnSync } from "node:child_process";
@@ -101,6 +103,11 @@ async function downloadOpenAbapCore() {
 /** 统一换行符，去掉行尾空白与末尾空行；连续空行合并为一行（列表起始处的空行数量与运行环境有关） */
 function normalize(text) {
   return text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n+$/, "").replace(/\n{2,}/g, "\n");
+}
+
+/** 读取文件头的 " Compare: 标记 */
+function compareMode(file) {
+  return readFileSync(join(root, file), "utf8").match(/^"\s*Compare:\s*(\w+)/im)?.[1].toLowerCase() ?? "exact";
 }
 
 /** 按行列出期望输出与实际输出的差异 */
@@ -206,8 +213,8 @@ for (const { object, file } of programs) {
     }
     continue;
   }
-  // 文件头标注 " Compare: none 的示例输出不固定（如含随机数），只验证能运行
-  if (/^"\s*Compare:\s*none\b/im.test(readFileSync(join(root, file), "utf8"))) {
+  const mode = compareMode(file);
+  if (mode === "none") {
     console.log(`${ANSI.green}仅运行${ANSI.reset}        ${file}`);
     continue;
   }
@@ -225,8 +232,13 @@ for (const { object, file } of programs) {
     errors.push(`${file}\nPython 版运行失败：\n${expected.stderr.trim()}`);
     continue;
   }
-  if (normalize(result.stdout) !== normalize(expected.stdout)) {
-    errors.push(reportDiff(file, normalize(expected.stdout), normalize(result.stdout)));
+  let actualOutput = normalize(result.stdout);
+  if (mode === "index") {
+    // “索引 3”“索引 = 3”“索引为 3”等各种写法
+    actualOutput = actualOutput.replace(/索引(\s*(?:=|＝|为|是)?\s*)(\d+)/g, (_, sep, num) => `索引${sep}${Number(num) - 1}`);
+  }
+  if (actualOutput !== normalize(expected.stdout)) {
+    errors.push(reportDiff(file, normalize(expected.stdout), actualOutput));
     console.log(`${ANSI.yellow}不一致${ANSI.reset}      ${file}`);
   } else {
     console.log(`${ANSI.green}一致${ANSI.reset}          ${file}`);
